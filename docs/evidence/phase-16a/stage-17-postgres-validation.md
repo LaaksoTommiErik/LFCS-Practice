@@ -30,35 +30,27 @@ Only the example template is committed:
 
 - `k8s/local/secret.example.yaml`
 
-## Verification Commands
-
-    kubectl config current-context
-    kubectl get nodes
-    kubectl get namespace lfcs-dashboard --show-labels
-    kubectl get secret lfcs-dashboard-secret -n lfcs-dashboard
-    kubectl get pvc -n lfcs-dashboard
-    kubectl rollout status deployment/postgres -n lfcs-dashboard
-    kubectl get pods -n lfcs-dashboard -l app.kubernetes.io/component=postgres
-    kubectl get svc -n lfcs-dashboard
-    kubectl get all -n lfcs-dashboard
-
-## Expected Results
-
-- Kubernetes context is `kind-lfcs-dashboard`.
-- Namespace `lfcs-dashboard` exists.
-- Secret `lfcs-dashboard-secret` exists with three keys.
-- PVC `postgres-data` is Bound.
-- PostgreSQL Deployment successfully rolls out.
-- PostgreSQL Pod is Running and Ready.
-- PostgreSQL Service exists as a ClusterIP service.
-- In-cluster PostgreSQL connection succeeds.
-- Query returns database `lfcs_dashboard` and user `lfcs`.
-
 ## Captured Verification Output
 
-EOF
-
 {
+  echo
+  echo "### Date"
+  echo
+  echo "    $ date -Iseconds"
+  date -Iseconds | sed 's/^/    /'
+
+  echo
+  echo "### Branch"
+  echo
+  echo "    $ git branch --show-current"
+  git branch --show-current | sed 's/^/    /'
+
+  echo
+  echo "### Git Status"
+  echo
+  echo "    $ git status --short"
+  git status --short | sed 's/^/    /'
+
   echo
   echo "### Kubernetes Context"
   echo
@@ -116,26 +108,15 @@ EOF
   echo
   echo "### In-Cluster PostgreSQL Connection Test"
   echo
-  echo "    $ kubectl run postgres-client -n lfcs-dashboard --rm -i --restart=Never --image=postgres:16-alpine --env=PGPASSWORD=<redacted> -- psql -h postgres -U lfcs -d lfcs_dashboard -c \"SELECT current_database(), current_user;\""
-
-  POSTGRES_PASSWORD="$(kubectl get secret lfcs-dashboard-secret -n lfcs-dashboard -o jsonpath='{.data.POSTGRES_PASSWORD}' | base64 -d)"
-
-  kubectl delete pod postgres-client -n lfcs-dashboard --ignore-not-found=true >/dev/null 2>&1
-
-  kubectl run postgres-client \
-    -n lfcs-dashboard \
-    --rm -i \
-    --restart=Never \
-    --image=postgres:16-alpine \
-    --env="PGPASSWORD=${POSTGRES_PASSWORD}" \
-    -- psql -h postgres -U lfcs -d lfcs_dashboard -c "SELECT current_database(), current_user;" | sed 's/^/    /'
-
-  unset POSTGRES_PASSWORD
+  echo '    $ kubectl exec -n lfcs-dashboard postgres-client -- psql -h postgres -U lfcs -d lfcs_dashboard -c "SELECT current_database(), current_user;"'
+  kubectl exec -n lfcs-dashboard postgres-client -- \
+    psql -h postgres -U lfcs -d lfcs_dashboard -c "SELECT current_database(), current_user;" | sed 's/^/    /'
 
   echo
   echo "## Result"
   echo
   echo "PostgreSQL deployed successfully in the local kind cluster."
+
   echo
   echo "## Limitations"
   echo
@@ -143,3 +124,4 @@ EOF
   echo "- It does not prove production-grade database operations."
   echo "- It does not include backup, restore, failover, TLS, network policies, or managed secrets."
   echo "- It is suitable Kubernetes learning and portfolio evidence, not production database architecture."
+} >> "$OUT"

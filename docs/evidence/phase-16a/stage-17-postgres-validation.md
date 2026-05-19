@@ -32,96 +32,97 @@ Only the example template is committed:
 
 ## Captured Verification Output
 
-{
-  echo
-  echo "### Date"
-  echo
-  echo "    $ date -Iseconds"
-  date -Iseconds | sed 's/^/    /'
 
-  echo
-  echo "### Branch"
-  echo
-  echo "    $ git branch --show-current"
-  git branch --show-current | sed 's/^/    /'
+### Date
 
-  echo
-  echo "### Git Status"
-  echo
-  echo "    $ git status --short"
-  git status --short | sed 's/^/    /'
+    2026-05-19T15:20:25+03:00
 
-  echo
-  echo "### Kubernetes Context"
-  echo
-  echo "    $ kubectl config current-context"
-  kubectl config current-context | sed 's/^/    /'
+### Branch
 
-  echo
-  echo "### Kubernetes Nodes"
-  echo
-  echo "    $ kubectl get nodes"
-  kubectl get nodes | sed 's/^/    /'
+    main
 
-  echo
-  echo "### Namespace"
-  echo
-  echo "    $ kubectl get namespace lfcs-dashboard --show-labels"
-  kubectl get namespace lfcs-dashboard --show-labels | sed 's/^/    /'
+### Git status
 
-  echo
-  echo "### Secret Presence"
-  echo
-  echo "    $ kubectl get secret lfcs-dashboard-secret -n lfcs-dashboard"
-  kubectl get secret lfcs-dashboard-secret -n lfcs-dashboard | sed 's/^/    /'
+     M docs/evidence/phase-16a/stage-17-postgres-validation.md
 
-  echo
-  echo "### PersistentVolumeClaim"
-  echo
-  echo "    $ kubectl get pvc -n lfcs-dashboard"
-  kubectl get pvc -n lfcs-dashboard | sed 's/^/    /'
+### Kubernetes Context
 
-  echo
-  echo "### PostgreSQL Rollout"
-  echo
-  echo "    $ kubectl rollout status deployment/postgres -n lfcs-dashboard"
-  kubectl rollout status deployment/postgres -n lfcs-dashboard | sed 's/^/    /'
+    $ kubectl config current-context
+    kind-lfcs-dashboard
 
-  echo
-  echo "### PostgreSQL Pod"
-  echo
-  echo "    $ kubectl get pods -n lfcs-dashboard -l app.kubernetes.io/component=postgres"
-  kubectl get pods -n lfcs-dashboard -l app.kubernetes.io/component=postgres | sed 's/^/    /'
+### Kubernetes Nodes
 
-  echo
-  echo "### PostgreSQL Service"
-  echo
-  echo "    $ kubectl get svc -n lfcs-dashboard"
-  kubectl get svc -n lfcs-dashboard | sed 's/^/    /'
+    $ kubectl get nodes
+    NAME                           STATUS   ROLES           AGE   VERSION
+    lfcs-dashboard-control-plane   Ready    control-plane   21h   v1.35.0
 
-  echo
-  echo "### Namespace Resources"
-  echo
-  echo "    $ kubectl get all -n lfcs-dashboard"
-  kubectl get all -n lfcs-dashboard | sed 's/^/    /'
+### Namespace
 
-  echo
-  echo "### In-Cluster PostgreSQL Connection Test"
-  echo
-  echo '    $ kubectl exec -n lfcs-dashboard postgres-client -- psql -h postgres -U lfcs -d lfcs_dashboard -c "SELECT current_database(), current_user;"'
-  kubectl exec -n lfcs-dashboard postgres-client -- \
-    psql -h postgres -U lfcs -d lfcs_dashboard -c "SELECT current_database(), current_user;" | sed 's/^/    /'
+    $ kubectl get namespace lfcs-dashboard --show-labels
+    NAME             STATUS   AGE   LABELS
+    lfcs-dashboard   Active   21h   app.kubernetes.io/name=lfcs-dashboard,app.kubernetes.io/part-of=lfcs-dashboard,kubernetes.io/metadata.name=lfcs-dashboard
 
-  echo
-  echo "## Result"
-  echo
-  echo "PostgreSQL deployed successfully in the local kind cluster."
+### Secret Presence
 
-  echo
-  echo "## Limitations"
-  echo
-  echo "- This is a single-replica local PostgreSQL deployment."
-  echo "- It does not prove production-grade database operations."
-  echo "- It does not include backup, restore, failover, TLS, network policies, or managed secrets."
-  echo "- It is suitable Kubernetes learning and portfolio evidence, not production database architecture."
-} >> "$OUT"
+    $ kubectl get secret lfcs-dashboard-secret -n lfcs-dashboard
+    NAME                    TYPE     DATA   AGE
+    lfcs-dashboard-secret   Opaque   3      72m
+
+### PersistentVolumeClaim
+
+    $ kubectl get pvc -n lfcs-dashboard
+    NAME            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+    postgres-data   Bound    pvc-1ba0f345-479d-41de-b694-89855b950c65   1Gi        RWO            standard       <unset>                 71m
+
+### PostgreSQL Rollout
+
+    $ kubectl rollout status deployment/postgres -n lfcs-dashboard
+    deployment "postgres" successfully rolled out
+
+### PostgreSQL Pod
+
+    $ kubectl get pods -n lfcs-dashboard -l app.kubernetes.io/component=postgres
+    NAME                       READY   STATUS    RESTARTS       AGE
+    postgres-fdd894567-t7vsr   1/1     Running   1 (105s ago)   71m
+
+### PostgreSQL Service
+
+    $ kubectl get svc -n lfcs-dashboard
+    NAME       TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+    postgres   ClusterIP   10.96.48.247   <none>        5432/TCP   69m
+
+### Namespace Resources
+
+    $ kubectl get all -n lfcs-dashboard
+    NAME                           READY   STATUS    RESTARTS       AGE
+    pod/postgres-fdd894567-t7vsr   1/1     Running   1 (105s ago)   71m
+    
+    NAME               TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+    service/postgres   ClusterIP   10.96.48.247   <none>        5432/TCP   69m
+    
+    NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+    deployment.apps/postgres   1/1     1            1           71m
+    
+    NAME                                 DESIRED   CURRENT   READY   AGE
+    replicaset.apps/postgres-fdd894567   1         1         1       71m
+
+### In-Cluster PostgreSQL Connection Test
+
+    $ kubectl run postgres-client -n lfcs-dashboard --rm -i --restart=Never --image=postgres:16-alpine --env=PGPASSWORD=<redacted> -- psql -h postgres -U lfcs -d lfcs_dashboard -c "SELECT current_database(), current_user;"
+     current_database | current_user 
+    ------------------+--------------
+     lfcs_dashboard   | lfcs
+    (1 row)
+    
+    pod "postgres-client" deleted from lfcs-dashboard namespace
+
+## Result
+
+PostgreSQL deployed successfully in the local kind cluster.
+
+## Limitations
+
+- This is a single-replica local PostgreSQL deployment.
+- It does not prove production-grade database operations.
+- It does not include backup, restore, failover, TLS, network policies, or managed secrets.
+- It is suitable Kubernetes learning and portfolio evidence, not production database architecture.

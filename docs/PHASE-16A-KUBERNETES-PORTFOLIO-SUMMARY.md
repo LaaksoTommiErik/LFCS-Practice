@@ -125,3 +125,29 @@ High-value next steps:
 7. Add Ingress and TLS later.
 8. Move production-like database hosting to RDS or a mature PostgreSQL operator.
 9. Consider EKS only after the local Kubernetes workflow is solid.
+
+## Stage 22 — PostgreSQL startup retry/backoff
+
+Stage 22 added bounded PostgreSQL startup retry/backoff to the backend database initialization path.
+
+This addressed the Stage 21 finding where a previous app container failed with:
+
+    Error: getaddrinfo EAI_AGAIN postgres
+
+The app now retries database initialization for a bounded number of attempts, logs failed attempts as structured JSON, waits between attempts, and exits clearly if the database remains unavailable.
+
+Verification proved:
+
+    - local production build still passes
+    - invalid database hostname test fails only after bounded retries
+    - Docker image rebuild succeeds
+    - image loads into the local kind node
+    - Kubernetes rollout succeeds
+    - app pod runs with zero restarts after rollout
+    - /healthz returns healthy
+    - /readyz returns ready with database ok
+    - /metrics exposes Prometheus metrics
+    - frontend returns HTTP 200
+    - Kubernetes Prometheus still scrapes the app successfully
+
+This is a reliability improvement, not a new tool addition. It converts a real operational finding into a concrete backend/database resilience fix.

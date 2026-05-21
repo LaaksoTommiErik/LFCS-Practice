@@ -15,7 +15,28 @@ function getPool() {
   return pool
 }
 
-export async function initDb() {
+function parsePositiveInteger(value, fallback) {
+  const parsed = Number.parseInt(value, 10)
+
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    return fallback
+  }
+
+  return parsed
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function getDbInitRetryConfig() {
+  return {
+    maxAttempts: parsePositiveInteger(process.env.DB_INIT_RETRIES, 10),
+    delayMs: parsePositiveInteger(process.env.DB_INIT_RETRY_DELAY_MS, 2000),
+  }
+}
+
+async function createSchema() {
   const db = getPool()
 
   await db.query(`
@@ -46,6 +67,48 @@ export async function initDb() {
       PRIMARY KEY (user_id, task_id)
     );
   `)
+}
+
+export async function initDb() {
+  const { maxAttempts, delayMs } = getDbInitRetryConfig()
+  let lastError
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await createSchema()
+
+      if (attempt > 1) {
+        console.log(JSON.stringify({
+          ts: new Date().toISOString(),
+          level: 'info',
+          event: 'database_init_succeeded_after_retry',
+          attempt,
+          max_attempts: maxAttempts,
+        }))
+      }
+
+      return
+    } catch (error) {
+      lastError = error
+
+      console.warn(JSON.stringify({
+        ts: new Date().toISOString(),
+        level: 'warn',
+        event: 'database_init_failed',
+        attempt,
+        max_attempts: maxAttempts,
+        retry_delay_ms: attempt < maxAttempts ? delayMs : 0,
+        error_code: error.code || null,
+        error_message: error.message,
+      }))
+
+      if (attempt < maxAttempts) {
+        await sleep(delayMs)
+      }
+    }
+  }
+
+  throw new Error(`Database initialization failed after ${maxAttempts} attempts: ${lastError?.message || 'unknown error'}`)
 }
 
 export async function hashPassword(password) {

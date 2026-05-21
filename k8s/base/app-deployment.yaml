@@ -68,6 +68,10 @@ spec:
                   key: SESSION_SECRET
             - name: DATABASE_URL
               value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DB)"
+            - name: DB_INIT_RETRIES
+              value: "15"
+            - name: DB_INIT_RETRY_DELAY_MS
+              value: "2000"
             - name: ENABLE_HTTPS
               value: "false"
             - name: COOKIE_SECURE

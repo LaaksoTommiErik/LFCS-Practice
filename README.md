@@ -36,6 +36,7 @@ This is a portfolio environment with local and AWS baseline deployment evidence,
 - GitHub Actions CI for build, smoke testing, PostgreSQL-backed verification, Docker validation, and security scanning.
 - Terraform-managed AWS EC2 baseline deployment with Docker Compose, public health/readiness verification, EC2-local observability checks, and documented teardown.
 - Operational documentation including runbooks, SLOs, release notes, evidence files, and incident reports.
+- Local Kubernetes deployment with kind, PostgreSQL, app Deployment/Service, health/readiness probes, rollout/rollback evidence, and in-cluster Prometheus monitoring.
 
 ## Why This Project Exists
 
@@ -333,7 +334,7 @@ Current limitations:
 
 - no real production users
 - no real production on-call rotation
-- no Kubernetes deployment yet
+- no production Kubernetes deployment yet
 - no DNS/TLS-backed public production URL yet
 - no production-grade AWS architecture yet
 - no distributed tracing pipeline yet
@@ -350,7 +351,7 @@ High-value next improvements:
 1. Add a database-readiness incident drill where /healthz stays healthy but /readyz fails.
 2. Add Loki or another log aggregation path.
 3. Add basic OpenTelemetry tracing.
-4. Add Kubernetes monitoring basics.
+4. Add Kubernetes Grafana integration, alerting, centralized logs, and tracing.
 5. Add DNS/TLS and a more production-like AWS edge layer.
 6. Add external notification routing later, such as Slack or PagerDuty-style integration.
 

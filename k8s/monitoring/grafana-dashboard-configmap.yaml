@@ -1,0 +1,139 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-lfcs-kubernetes
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/component: dashboarding
+data:
+  dashboard-provider.yaml: |
+    apiVersion: 1
+
+    providers:
+      - name: LFCS Kubernetes Dashboards
+        orgId: 1
+        folder: LFCS Dashboard
+        type: file
+        disableDeletion: false
+        editable: true
+        options:
+          path: /var/lib/grafana/dashboards
+
+  lfcs-kubernetes-dashboard.json: |
+    {
+      "uid": "lfcs-kubernetes-local",
+      "title": "LFCS Dashboard — Kubernetes Local",
+      "tags": ["lfcs-dashboard", "kubernetes", "prometheus"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "10s",
+      "panels": [
+        {
+          "type": "stat",
+          "title": "App scrape status",
+          "id": 1,
+          "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "kubernetes-prometheus" },
+              "expr": "up{job=\"lfcs-dashboard-kubernetes\"}",
+              "legendFormat": "up"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                { "options": { "0": { "text": "DOWN" }, "1": { "text": "UP" } }, "type": "value" }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "green", "value": 1 }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
+            "orientation": "auto",
+            "textMode": "auto",
+            "colorMode": "value",
+            "graphMode": "area",
+            "justifyMode": "auto"
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "HTTP request rate by route",
+          "id": 2,
+          "gridPos": { "x": 6, "y": 0, "w": 18, "h": 8 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "kubernetes-prometheus" },
+              "expr": "sum by (route, status_code) (rate(lfcs_dashboard_http_requests_total{job=\"lfcs-dashboard-kubernetes\"}[5m]))",
+              "legendFormat": "{{route}} {{status_code}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": { "displayMode": "table", "placement": "bottom" },
+            "tooltip": { "mode": "multi", "sort": "none" }
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "HTTP p95 latency by route",
+          "id": 3,
+          "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "kubernetes-prometheus" },
+              "expr": "histogram_quantile(0.95, sum by (le, route) (rate(lfcs_dashboard_http_request_duration_seconds_bucket{job=\"lfcs-dashboard-kubernetes\"}[5m])))",
+              "legendFormat": "{{route}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": { "displayMode": "table", "placement": "bottom" },
+            "tooltip": { "mode": "multi", "sort": "none" }
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "HTTP 5xx rate",
+          "id": 4,
+          "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "kubernetes-prometheus" },
+              "expr": "sum(rate(lfcs_dashboard_http_requests_total{job=\"lfcs-dashboard-kubernetes\",status_code=~\"5..\"}[5m]))",
+              "legendFormat": "5xx"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": { "displayMode": "table", "placement": "bottom" },
+            "tooltip": { "mode": "multi", "sort": "none" }
+          }
+        }
+      ]
+    }

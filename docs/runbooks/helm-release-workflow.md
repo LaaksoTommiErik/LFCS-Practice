@@ -26,7 +26,7 @@ Required tools:
 - kubectl
 - Helm
 
-RRequired local image:
+Required local image:
 
     lfcs-dashboard:kind
 

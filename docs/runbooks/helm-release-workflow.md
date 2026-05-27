@@ -26,13 +26,17 @@ Required tools:
 - kubectl
 - Helm
 
-Required local image:
+RRequired local image:
 
     lfcs-dashboard:kind
 
 Build the image:
 
     docker build -t lfcs-dashboard:kind .
+
+Load the image into the kind node:
+
+    kind load docker-image lfcs-dashboard:kind --name lfcs-dashboard
 
 If `kind load docker-image` fails because Docker cannot save to a generated `/tmp` path, use an explicit archive under the user's home directory:
 

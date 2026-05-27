@@ -1,0 +1,18 @@
+LFCS Dashboard Helm release installed.
+
+Namespace:
+  {{ .Values.namespace.name }}
+
+Useful commands:
+
+  kubectl get all -n {{ .Values.namespace.name }}
+
+  kubectl -n {{ .Values.namespace.name }} rollout status deployment/{{ include "lfcs-dashboard.fullname" . }}
+
+  kubectl -n {{ .Values.namespace.name }} port-forward svc/{{ include "lfcs-dashboard.fullname" . }} 3000:{{ .Values.app.service.port }}
+
+Then verify:
+
+  curl -s http://127.0.0.1:3000/healthz
+  curl -s http://127.0.0.1:3000/readyz
+  curl -s http://127.0.0.1:3000/metrics | head

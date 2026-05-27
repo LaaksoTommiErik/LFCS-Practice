@@ -1,0 +1,81 @@
+namespace:
+  create: true
+  name: lfcs-dashboard
+
+nameOverride: ""
+fullnameOverride: ""
+
+app:
+  replicaCount: 1
+  image:
+    repository: lfcs-dashboard
+    tag: kind
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 3000
+  env:
+    nodeEnv: production
+    port: "3000"
+    enableHttps: "false"
+    cookieSecure: "false"
+    appOrigin: "http://localhost:3000"
+    dbInitRetries: "15"
+    dbInitRetryDelayMs: "2000"
+  probes:
+    readiness:
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 6
+    liveness:
+      initialDelaySeconds: 20
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 6
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+postgres:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "16-alpine"
+    pullPolicy: IfNotPresent
+  service:
+    port: 5432
+  database: lfcs_dashboard
+  host: postgres
+  port: "5432"
+  persistence:
+    enabled: true
+    size: 1Gi
+  probes:
+    readiness:
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 6
+    liveness:
+      initialDelaySeconds: 20
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 6
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+secrets:
+  create: true
+  postgresUser: lfcs_user
+  postgresPassword: change-me-local-dev-only
+  sessionSecret: change-me-local-dev-only-long-random-string

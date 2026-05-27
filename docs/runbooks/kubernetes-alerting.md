@@ -24,11 +24,15 @@ This is local portfolio alerting. It is not production-grade paging.
 
 Prometheus:
 
-    kubectl -n monitoring port-forward svc/prometheus 9090:9090
+    kubectl -n monitoring port-forward svc/prometheus 19090:9090
 
 Alertmanager:
 
-    kubectl -n monitoring port-forward svc/alertmanager 9093:9093
+    kubectl -n monitoring port-forward svc/alertmanager 19093:9093
+
+Port note:
+
+    Use non-default local ports such as 19090 and 19093 if 9090 or 9093 are already used by another local Prometheus or Alertmanager instance.
 
 Blackbox Exporter:
 
@@ -63,7 +67,7 @@ Recovery depends on cause. If the app was deliberately scaled down:
 
 Verification:
 
-    curl -sG --data-urlencode 'query=up{job="lfcs-dashboard-kubernetes"}' http://127.0.0.1:9090/api/v1/query
+    curl -sG --data-urlencode 'query=up{job="lfcs-dashboard-kubernetes"}' http://127.0.0.1:19090/api/v1/query
 
 Expected result:
 
@@ -92,7 +96,7 @@ Commands:
 
 Verification:
 
-    curl -sG --data-urlencode 'query=probe_success{job="lfcs-dashboard-readyz"}' http://127.0.0.1:9090/api/v1/query
+    curl -sG --data-urlencode 'query=probe_success{job="lfcs-dashboard-readyz"}' http://127.0.0.1:19090/api/v1/query
 
 Expected result:
 
@@ -116,7 +120,7 @@ Commands:
 
     kubectl -n lfcs-dashboard logs deployment/lfcs-dashboard --tail=200
     kubectl -n lfcs-dashboard describe pod -l app.kubernetes.io/name=lfcs-dashboard
-    kubectl -n monitoring port-forward svc/prometheus 9090:9090
+    kubectl -n monitoring port-forward svc/prometheus 19090:9090
 
 Prometheus query:
 
@@ -151,11 +155,11 @@ Wait at least 90 seconds.
 
 Verify firing alerts in Prometheus:
 
-    curl -s http://127.0.0.1:9090/api/v1/alerts
+    curl -s http://127.0.0.1:19090/api/v1/alerts
 
 Verify routed alerts in Alertmanager:
 
-    curl -s http://127.0.0.1:9093/api/v2/alerts
+    curl -s http://127.0.0.1:19093/api/v2/alerts
 
 Recover:
 

@@ -16,9 +16,9 @@ groups:
       - alert: LFCSDashboardHighErrorRatio
         expr: |
           (
-            sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",status_code=~"5..",route!="/metrics"}[5m]))
+            sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",status_code=~"5..",route!~"^/(metrics|healthz|readyz|health)$"}[5m]))
             /
-            clamp_min(sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",route!="/metrics"}[5m])), 0.001)
+            clamp_min(sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",route!~"^/(metrics|healthz|readyz|health)$"}[5m])), 0.001)
           ) > 0.05
         for: 5m
         labels:
@@ -27,7 +27,7 @@ groups:
           slo: availability
         annotations:
           summary: "LFCS Dashboard has elevated 5xx error ratio"
-          description: "More than 5% of non-/metrics HTTP requests are returning 5xx responses for 5 minutes."
+          description: "More than 5% of user-facing HTTP requests are returning 5xx responses for 5 minutes. Operational probe routes are excluded."
           runbook_url: "docs/runbooks/lfcs-dashboard-alerts.md#lfcsdashboardhigherrorratio"
 
       - alert: LFCSDashboardHighLatencyP95
@@ -35,7 +35,7 @@ groups:
           histogram_quantile(
             0.95,
             sum by (le) (
-              rate(lfcs_dashboard_http_request_duration_seconds_bucket{job="lfcs-dashboard",route!="/metrics"}[5m])
+              rate(lfcs_dashboard_http_request_duration_seconds_bucket{job="lfcs-dashboard",route!~"^/(metrics|healthz|readyz|health)$"}[5m])
             )
           ) > 0.3
         for: 10m
@@ -45,15 +45,15 @@ groups:
           slo: latency
         annotations:
           summary: "LFCS Dashboard p95 latency is high"
-          description: "p95 request latency for non-/metrics requests is above 300ms for 10 minutes."
+          description: "p95 request latency for user-facing requests is above 300ms for 10 minutes. Operational probe routes are excluded."
           runbook_url: "docs/runbooks/lfcs-dashboard-alerts.md#lfcsdashboardhighlatencyp95"
 
       - alert: LFCSDashboardAvailabilityFastBurn
         expr: |
           (
-            sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",status_code=~"5..",route!="/metrics"}[5m]))
+            sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",status_code=~"5..",route!~"^/(metrics|healthz|readyz|health)$"}[5m]))
             /
-            clamp_min(sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",route!="/metrics"}[5m])), 0.001)
+            clamp_min(sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",route!~"^/(metrics|healthz|readyz|health)$"}[5m])), 0.001)
           ) > 0.14
         for: 5m
         labels:
@@ -63,15 +63,15 @@ groups:
           burn_rate: fast
         annotations:
           summary: "LFCS Dashboard availability SLO is burning fast"
-          description: "5xx error ratio is above 14% over 5 minutes, which would burn a 99% availability error budget very quickly."
+          description: "User-facing 5xx error ratio is above 14% over 5 minutes, which would burn a 99% availability error budget very quickly. Operational probe routes are excluded."
           runbook_url: "docs/runbooks/lfcs-dashboard-alerts.md#lfcsdashboardavailabilityfastburn"
 
       - alert: LFCSDashboardAvailabilitySlowBurn
         expr: |
           (
-            sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",status_code=~"5..",route!="/metrics"}[30m]))
+            sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",status_code=~"5..",route!~"^/(metrics|healthz|readyz|health)$"}[30m]))
             /
-            clamp_min(sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",route!="/metrics"}[30m])), 0.001)
+            clamp_min(sum(rate(lfcs_dashboard_http_requests_total{job="lfcs-dashboard",route!~"^/(metrics|healthz|readyz|health)$"}[30m])), 0.001)
           ) > 0.02
         for: 30m
         labels:
@@ -81,5 +81,5 @@ groups:
           burn_rate: slow
         annotations:
           summary: "LFCS Dashboard availability SLO is burning slowly"
-          description: "5xx error ratio is above 2% over 30 minutes, suggesting sustained reliability degradation."
+          description: "User-facing 5xx error ratio is above 2% over 30 minutes, suggesting sustained reliability degradation. Operational probe routes are excluded."
           runbook_url: "docs/runbooks/lfcs-dashboard-alerts.md#lfcsdashboardavailabilityslowburn"

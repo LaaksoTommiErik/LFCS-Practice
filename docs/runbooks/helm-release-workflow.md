@@ -46,6 +46,8 @@ Verify the image inside the kind node:
 
 ## Render Validation
 
+    mkdir -p "$HOME/lfcs-helm"
+
     helm lint charts/lfcs-dashboard
 
     helm template lfcs-dashboard charts/lfcs-dashboard \

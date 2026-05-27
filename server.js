@@ -30,7 +30,18 @@ const {
   getPool,
 } = await import('./src/server/db.js')
 
-await initDb()
+const dbConfigured = Boolean(process.env.DATABASE_URL)
+
+if (dbConfigured) {
+  await initDb()
+} else {
+  console.warn(JSON.stringify({
+    ts: new Date().toISOString(),
+    level: 'warn',
+    event: 'database_disabled',
+    message: 'DATABASE_URL is not set. Starting in degraded mode with health and metrics only.',
+  }))
+}
 
 const app = express()
 class PgSessionStore extends session.Store {
@@ -224,6 +235,19 @@ app.get('/healthz', (_req, res) => {
 })
 
 app.get('/readyz', async (_req, res) => {
+  if (!dbConfigured) {
+    return res.status(503).json({
+      ok: false,
+      service: 'lfcs-study-dashboard',
+      status: 'not ready',
+      mode: 'degraded',
+      checks: {
+        database: 'disabled',
+      },
+      error: 'DATABASE_URL is not configured',
+    })
+  }
+
   try {
     await checkDatabase()
 
@@ -264,9 +288,11 @@ app.get('/metrics', async (_req, res) => {
  * Session, CSRF, auth, and API routes.
  */
 
+const sessionStore = dbConfigured ? new PgSessionStore(getPool()) : undefined
+
 app.use(
   session({
-    store: new PgSessionStore(getPool()),
+    store: sessionStore,
     name: 'sid',
     secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
     resave: false,
@@ -297,6 +323,15 @@ const loginLimiter = rateLimit({
 })
 
 const csrfProtection = csurf({ cookie: false })
+
+app.use('/api', (req, res, next) => {
+  if (dbConfigured) return next()
+
+  return res.status(503).json({
+    error: 'Service unavailable',
+    message: 'Database is not configured. Set DATABASE_URL to enable API routes.',
+  })
+})
 
 app.get('/api/csrf-token', csrfProtection, (req, res) => {
   res.json({

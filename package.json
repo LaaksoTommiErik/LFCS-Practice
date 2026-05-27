@@ -16,7 +16,8 @@
     "restore:postgres": "bash scripts/restore-postgres.sh",
     "test:postgres-restore": "bash scripts/test-postgres-restore.sh",
     "test:alertmanager-routing": "bash scripts/test-alertmanager-routing.sh",
-    "test:incident-app-outage": "bash scripts/test-incident-app-outage.sh"
+    "test:incident-app-outage": "bash scripts/test-incident-app-outage.sh",
+    "smoke:degraded": "bash scripts/smoke-test-degraded.sh http://127.0.0.1:3000"
   },
   "dependencies": {
     "argon2": "^0.41.1",

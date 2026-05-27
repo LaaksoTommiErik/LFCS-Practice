@@ -22,8 +22,10 @@ These checks are intentionally simple and maintainable:
 |---|---|
 | `npm run verify:build` | Runs the production frontend build |
 | `npm run smoke` | Runs smoke test against default URL `http://127.0.0.1:3000` |
-| `npm run smoke:local` | Runs smoke test against `http://127.0.0.1:3000` |
-| `scripts/smoke-test.sh <base-url>` | Smoke-tests a running app at a chosen base URL |
+| `npm run smoke:local` | Runs smoke test against `http://127.0.0.1:3000` (expects DB-backed readiness) |
+| `npm run smoke:degraded` | Runs degraded smoke test against `http://127.0.0.1:3000` (no DB expected) |
+| `scripts/smoke-test.sh <base-url>` | Smoke-tests a running app with normal readiness expectations |
+| `scripts/smoke-test-degraded.sh <base-url>` | Smoke-tests degraded mode behavior without DB |
 
 ## Production-Style Local Verification
 
@@ -82,7 +84,7 @@ Smoke test result: OK
 |---|---|
 | `/` | HTTP 200 |
 | `/healthz` | HTTP 200 and response contains `healthy` |
-| `/readyz` | HTTP 200 and response contains `ready` |
+| `/readyz` | HTTP 200 and response contains `ready` (normal mode) |
 | `/metrics` | HTTP 200 |
 | `/metrics` content | contains `lfcs_dashboard_http_requests_total` |
 
@@ -160,9 +162,16 @@ curl -s http://127.0.0.1:3000/metrics | head -n 40
 
 ## Rule
 
-A change is not locally verified until both commands pass:
+A DB-backed change is not locally verified until both commands pass:
 
 ```bash
 npm run build
 npm run smoke:local
+```
+
+For degraded-mode verification (no `DATABASE_URL` configured), use:
+
+```bash
+npm run build
+npm run smoke:degraded
 ```

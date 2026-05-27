@@ -213,3 +213,53 @@ Runtime proof belongs to Stage 27B:
 - helm upgrade
 - helm rollback
 - helm uninstall
+
+## Follow-up Fix — PostgreSQL Persistence Toggle
+
+PR #79 review found that setting `postgres.persistence.enabled=false` disabled the PVC but left the PostgreSQL Deployment referencing `claimName: postgres-data`.
+
+Fix:
+
+- Default persistent mode renders a PVC and uses `persistentVolumeClaim`.
+- Ephemeral mode renders no PVC and uses `emptyDir: {}`.
+
+Verification commands:
+
+    helm lint charts/lfcs-dashboard
+
+    helm template lfcs-dashboard charts/lfcs-dashboard \
+      --namespace lfcs-dashboard \
+      > /tmp/lfcs-helm/rendered-persistent.yaml
+
+    helm template lfcs-dashboard charts/lfcs-dashboard \
+      --namespace lfcs-dashboard \
+      --set postgres.persistence.enabled=false \
+      > /tmp/lfcs-helm/rendered-ephemeral.yaml
+
+Persistent mode checks:
+
+    grep -n 'kind: PersistentVolumeClaim' /tmp/lfcs-helm/rendered-persistent.yaml
+    grep -n 'persistentVolumeClaim' /tmp/lfcs-helm/rendered-persistent.yaml
+    grep -n 'claimName: postgres-data' /tmp/lfcs-helm/rendered-persistent.yaml
+
+Result:
+
+    PASTE OUTPUT HERE
+
+Ephemeral mode checks:
+
+    grep -n 'kind: PersistentVolumeClaim' /tmp/lfcs-helm/rendered-ephemeral.yaml || true
+    grep -n 'emptyDir' /tmp/lfcs-helm/rendered-ephemeral.yaml
+    grep -n 'claimName: postgres-data' /tmp/lfcs-helm/rendered-ephemeral.yaml || true
+
+Result:
+
+    PASTE OUTPUT HERE
+
+Validation result:
+
+- [ ] Persistent mode renders PVC
+- [ ] Persistent mode mounts PVC
+- [ ] Ephemeral mode does not render PVC
+- [ ] Ephemeral mode uses emptyDir
+- [ ] Ephemeral mode does not reference missing claimName

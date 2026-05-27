@@ -12,7 +12,21 @@ These are intentionally simple portfolio SLOs. They are not contractual producti
 
 These SLOs apply to the LFCS Study Dashboard web application.
 
-The `/metrics` endpoint is excluded from request-based SLOs because it is scraped by Prometheus and does not represent normal user-facing application traffic.
+Operational probe paths are treated separately from user-facing request SLOs.
+
+Operational paths excluded from request-based availability, error-ratio, and latency SLOs:
+
+- `/metrics`
+- `/healthz`
+- `/readyz`
+- `/health`
+
+Reason:
+
+- `/metrics` is scraped by Prometheus.
+- `/healthz` and `/readyz` are operational probes.
+- `/health` is a legacy/simple health endpoint.
+- Blackbox probes may hit operational endpoints and should not skew user-facing request SLOs.
 
 The main user-facing paths are:
 
@@ -21,7 +35,7 @@ The main user-facing paths are:
 - progress API paths
 - login/logout/current-user paths
 
-Operational paths such as `/healthz`, `/readyz`, and `/metrics` are treated separately.
+Synthetic availability has its own SLI based on Blackbox `probe_success`.
 
 ## Service Summary
 
@@ -41,38 +55,48 @@ Operational paths such as `/healthz`, `/readyz`, and `/metrics` are treated sepa
 | Alerting | Prometheus alert rules and Alertmanager |
 | Logs | structured JSON logs, journald, Loki/Alloy in Kubernetes path |
 
+## Request SLO Route Filter
+
+Request-based SLOs use this route exclusion pattern:
+
+```promql
+route!~"^/(metrics|healthz|readyz|health)$"
+```
+
+This keeps operational probe traffic out of user-facing request SLOs.
+
 ## SLIs and SLOs
 
 | Area | SLI | SLO |
 |---|---|---|
-| Availability | Ratio of non-5xx responses to total non-`/metrics` requests | 99.0% successful requests over 7 days |
-| Error ratio | Ratio of 5xx responses to total non-`/metrics` requests | Less than 5% over 5 minutes |
-| Latency | p95 request duration for non-`/metrics` requests | p95 below 300ms over 5 minutes |
+| Availability | Ratio of non-5xx responses to total user-facing requests | 99.0% successful requests over 7 days |
+| Error ratio | Ratio of 5xx responses to total user-facing requests | Less than 5% over 5 minutes |
+| Latency | p95 request duration for user-facing requests | p95 below 300ms over 5 minutes |
 | Readiness | `/readyz` confirms application readiness and PostgreSQL connectivity | Ready during normal DB-backed operation |
-| Synthetic availability | Blackbox probe success for selected endpoints | Probe success during normal operation |
+| Synthetic availability | Blackbox probe success for configured probe jobs | Probe success during normal operation |
 
 ## Availability SLI
 
 ```promql
 1 - (
-  sum(rate(lfcs_dashboard_http_requests_total{status_code=~"5..",route!="/metrics"}[5m]))
+  sum(rate(lfcs_dashboard_http_requests_total{status_code=~"5..",route!~"^/(metrics|healthz|readyz|health)$"}[5m]))
   /
-  sum(rate(lfcs_dashboard_http_requests_total{route!="/metrics"}[5m]))
+  sum(rate(lfcs_dashboard_http_requests_total{route!~"^/(metrics|healthz|readyz|health)$"}[5m]))
 )
 ```
 
 Interpretation:
 
 - closer to `1` is better
-- excludes `/metrics`
-- focuses on application responses rather than Prometheus scrape traffic
+- excludes `/metrics`, `/healthz`, `/readyz`, and `/health`
+- focuses on user-facing application responses rather than Prometheus scrape traffic or operational probe traffic
 
 ## Error Ratio SLI
 
 ```promql
-sum(rate(lfcs_dashboard_http_requests_total{status_code=~"5..",route!="/metrics"}[5m]))
+sum(rate(lfcs_dashboard_http_requests_total{status_code=~"5..",route!~"^/(metrics|healthz|readyz|health)$"}[5m]))
 /
-sum(rate(lfcs_dashboard_http_requests_total{route!="/metrics"}[5m]))
+sum(rate(lfcs_dashboard_http_requests_total{route!~"^/(metrics|healthz|readyz|health)$"}[5m]))
 ```
 
 Suggested alert relationship:
@@ -85,7 +109,7 @@ Suggested alert relationship:
 histogram_quantile(
   0.95,
   sum by (le) (
-    rate(lfcs_dashboard_http_request_duration_seconds_bucket{route!="/metrics"}[5m])
+    rate(lfcs_dashboard_http_request_duration_seconds_bucket{route!~"^/(metrics|healthz|readyz|health)$"}[5m])
   )
 )
 ```
@@ -115,36 +139,63 @@ Expected normal result:
 }
 ```
 
-Prometheus-style readiness signal can be represented through scrape target availability:
-
-```promql
-up{job="lfcs-dashboard"} == 1
-```
-
 Readiness is not identical to liveness:
 
 - `/healthz` proves the process can respond
 - `/readyz` proves the app can serve normal DB-backed traffic
 
-## Synthetic Availability SLI
+Readiness can also be represented by Prometheus scrape target state for the application metrics job.
 
-Synthetic probes should verify selected user-facing and operational endpoints.
-
-Examples:
-
-- `/`
-- `/healthz`
-- `/readyz`
-
-Blackbox probe success can be expressed through probe metrics, depending on the configured job labels.
-
-Example shape:
+Docker Compose application metrics target:
 
 ```promql
-probe_success{job=~".*blackbox.*"} == 1
+up{job="lfcs-dashboard"} == 1
 ```
 
-The exact label set depends on the Prometheus Blackbox configuration.
+Kubernetes application metrics target:
+
+```promql
+up{job="lfcs-dashboard-kubernetes",service="lfcs-dashboard"} == 1
+```
+
+## Synthetic Availability SLI
+
+Synthetic monitoring uses Blackbox Exporter probe metrics.
+
+Configured probe jobs include:
+
+- Docker Compose: `lfcs-dashboard-synthetic`
+- Kubernetes: `lfcs-dashboard-readyz`
+
+Combined synthetic probe success query:
+
+```promql
+min by (job, instance) (
+  probe_success{job=~"lfcs-dashboard-synthetic|lfcs-dashboard-readyz",service="lfcs-dashboard"}
+)
+```
+
+Expected healthy result:
+
+```text
+1
+```
+
+Docker Compose synthetic probe query:
+
+```promql
+min by (instance) (
+  probe_success{job="lfcs-dashboard-synthetic",service="lfcs-dashboard"}
+)
+```
+
+Kubernetes readiness probe query:
+
+```promql
+probe_success{job="lfcs-dashboard-readyz",service="lfcs-dashboard",probe="readyz"} == 1
+```
+
+These queries use the actual configured job names instead of a generic `.*blackbox.*` pattern.
 
 ## Alert Relationship
 

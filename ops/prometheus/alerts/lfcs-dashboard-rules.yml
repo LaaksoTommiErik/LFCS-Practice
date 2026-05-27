@@ -5,27 +5,27 @@ groups:
       - record: lfcs_dashboard:http_requests:rate5m
         expr: |
           sum by (route, method, status_code) (
-            rate(lfcs_dashboard_http_requests_total{route!="/metrics"}[5m])
+            rate(lfcs_dashboard_http_requests_total{route!~"^/(metrics|healthz|readyz|health)$"}[5m])
           )
 
       - record: lfcs_dashboard:http_5xx_errors:rate5m
         expr: |
           sum by (route, method, status_code) (
-            rate(lfcs_dashboard_http_requests_total{status_code=~"5..",route!="/metrics"}[5m])
+            rate(lfcs_dashboard_http_requests_total{status_code=~"5..",route!~"^/(metrics|healthz|readyz|health)$"}[5m])
           )
 
       - record: lfcs_dashboard:http_error_ratio:5m
         expr: |
-          sum(rate(lfcs_dashboard_http_requests_total{status_code=~"5..",route!="/metrics"}[5m]))
+          sum(rate(lfcs_dashboard_http_requests_total{status_code=~"5..",route!~"^/(metrics|healthz|readyz|health)$"}[5m]))
           /
-          sum(rate(lfcs_dashboard_http_requests_total{route!="/metrics"}[5m]))
+          clamp_min(sum(rate(lfcs_dashboard_http_requests_total{route!~"^/(metrics|healthz|readyz|health)$"}[5m])), 0.001)
 
       - record: lfcs_dashboard:http_request_duration_seconds:p95_5m
         expr: |
           histogram_quantile(
             0.95,
             sum by (le, route) (
-              rate(lfcs_dashboard_http_request_duration_seconds_bucket{route!="/metrics"}[5m])
+              rate(lfcs_dashboard_http_request_duration_seconds_bucket{route!~"^/(metrics|healthz|readyz|health)$"}[5m])
             )
           )
 

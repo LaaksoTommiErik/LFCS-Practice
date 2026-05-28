@@ -1,0 +1,26 @@
+{{- if and .Values.networkPolicy.enabled .Values.postgres.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "lfcs-dashboard.fullname" . }}-postgres-ingress
+  namespace: {{ .Values.namespace.name }}
+  labels:
+    {{- include "lfcs-dashboard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "lfcs-dashboard.name" . }}
+      app.kubernetes.io/component: postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "lfcs-dashboard.name" . }}
+              app.kubernetes.io/component: app
+      ports:
+        - protocol: TCP
+          port: {{ .Values.postgres.service.port }}
+{{- end }}

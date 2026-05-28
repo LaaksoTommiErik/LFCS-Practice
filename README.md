@@ -130,13 +130,21 @@ Start the stack:
 docker compose up -d --build
 ```
 
+Verify core endpoints on the default Compose host port:
+
+```bash
+curl -fsS http://127.0.0.1:3000/healthz
+curl -fsS http://127.0.0.1:3000/readyz
+curl -fsS http://127.0.0.1:3000/metrics | head
+```
+
 Use an alternate app host port when local port `3000` is already in use:
 
 ```bash
 LFCS_DASHBOARD_PORT=3002 docker compose up -d --build
 ```
 
-Verify core endpoints:
+If using the alternate port example, verify core endpoints on port `3002`:
 
 ```bash
 curl -fsS http://127.0.0.1:3002/healthz

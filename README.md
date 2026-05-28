@@ -130,6 +130,27 @@ Start the stack:
 docker compose up -d --build
 ```
 
+Create an admin user for local login testing. Replace the example email and password before using the command:
+
+```bash
+docker compose exec -T \
+  -e ADMIN_EMAIL=admin@example.com \
+  -e ADMIN_INITIAL_PASSWORD='change-me-local-only' \
+  lfcs-dashboard npm run create-admin-user
+```
+
+Expected successful result:
+
+```text
+Admin user created: admin@example.com
+```
+
+If the user already exists, the command exits successfully with:
+
+```text
+Admin user already exists.
+```
+
 Verify core endpoints on the default Compose host port:
 
 ```bash

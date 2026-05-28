@@ -5,6 +5,9 @@ namespace:
 nameOverride: ""
 fullnameOverride: ""
 
+networkPolicy:
+  enabled: true
+
 app:
   replicaCount: 1
   image:

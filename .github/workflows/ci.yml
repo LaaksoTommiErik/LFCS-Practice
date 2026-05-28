@@ -49,6 +49,15 @@ jobs:
             --set postgres.persistence.enabled=false \
             > "$RUNNER_TEMP/helm-render/postgres-no-persistence.yaml"
 
+      - name: Render Helm chart without NetworkPolicy
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/helm-render"
+          helm template lfcs-dashboard charts/lfcs-dashboard \
+            --namespace lfcs-dashboard \
+            --set networkPolicy.enabled=false \
+            > "$RUNNER_TEMP/helm-render/networkpolicy-disabled.yaml"
+
       - name: Verify rendered Helm manifests
         run: |
           set -euo pipefail
@@ -56,13 +65,22 @@ jobs:
           grep -q 'kind: Deployment' "$RUNNER_TEMP/helm-render/default.yaml"
           grep -q 'kind: Service' "$RUNNER_TEMP/helm-render/default.yaml"
           grep -q 'kind: PersistentVolumeClaim' "$RUNNER_TEMP/helm-render/default.yaml"
+          grep -q 'kind: NetworkPolicy' "$RUNNER_TEMP/helm-render/default.yaml"
+          grep -q 'app.kubernetes.io/component: postgres' "$RUNNER_TEMP/helm-render/default.yaml"
+          grep -q 'app.kubernetes.io/component: app' "$RUNNER_TEMP/helm-render/default.yaml"
 
           grep -q 'kind: Deployment' "$RUNNER_TEMP/helm-render/postgres-no-persistence.yaml"
           grep -q 'kind: Service' "$RUNNER_TEMP/helm-render/postgres-no-persistence.yaml"
+          grep -q 'kind: NetworkPolicy' "$RUNNER_TEMP/helm-render/postgres-no-persistence.yaml"
           grep -q 'emptyDir: {}' "$RUNNER_TEMP/helm-render/postgres-no-persistence.yaml"
 
           if grep -q 'kind: PersistentVolumeClaim' "$RUNNER_TEMP/helm-render/postgres-no-persistence.yaml"; then
             echo 'PostgreSQL persistence disabled render unexpectedly contains a PersistentVolumeClaim.' >&2
+            exit 1
+          fi
+
+          if grep -q 'kind: NetworkPolicy' "$RUNNER_TEMP/helm-render/networkpolicy-disabled.yaml"; then
+            echo 'NetworkPolicy disabled render unexpectedly contains a NetworkPolicy.' >&2
             exit 1
           fi
 

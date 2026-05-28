@@ -35,6 +35,7 @@ The purpose of this repository is to show that a service can be:
 - broken intentionally through controlled incident drills
 - recovered and documented through runbooks, evidence files, and postmortems
 - extended with centralized Kubernetes logs through Grafana Alloy and Loki
+- constrained with a Kubernetes NetworkPolicy for the application-to-PostgreSQL boundary
 
 The strongest target roles for this project are:
 
@@ -50,7 +51,7 @@ The strongest target roles for this project are:
 - Session-based authentication with CSRF protection and Argon2id password hashing.
 - PostgreSQL-backed persistence for users, sessions, and LFCS progress records.
 - Docker production-style image and Docker Compose operations stack.
-- GitHub Actions CI for build, smoke testing, Docker validation, PostgreSQL-backed verification, and security scanning.
+- GitHub Actions CI for build, smoke testing, Docker validation, PostgreSQL-backed verification, security scanning, and Helm validation.
 - Prometheus `/metrics` endpoint with request counters and latency histograms.
 - Grafana dashboards and SLO-oriented Prometheus alert rules.
 - Blackbox synthetic monitoring for endpoint-level availability checks.
@@ -61,7 +62,8 @@ The strongest target roles for this project are:
 - Local Kubernetes deployment with kind, Deployments, Services, ConfigMaps, Secrets, PVCs, probes, resource limits, rollout evidence, and rollback evidence.
 - Kubernetes monitoring with Prometheus.
 - Kubernetes centralized log path using Grafana Alloy and Loki.
-- Helm chart for the application stack with lint, template/render, install, upgrade, rollback, and uninstall validation.
+- Helm chart for the application stack with lint, template/render, install, upgrade, rollback, uninstall, and CI validation.
+- Kubernetes NetworkPolicy restricting PostgreSQL ingress to LFCS Dashboard application pods.
 - Operational documentation including runbooks, SLOs, security notes, architecture docs, evidence files, and incident reports.
 
 ## Architecture Summary
@@ -87,7 +89,7 @@ The strongest target roles for this project are:
 | Recovery | PostgreSQL backup, restore, destructive restore test |
 | Cloud baseline | AWS EC2 |
 | Infrastructure as Code | Terraform |
-| Kubernetes | kind, Deployments, Services, ConfigMaps, Secrets, PVCs, probes |
+| Kubernetes | kind, Deployments, Services, ConfigMaps, Secrets, PVCs, probes, NetworkPolicy |
 | Kubernetes packaging | Helm |
 | Documentation | Architecture docs, runbooks, SLOs, incident notes, evidence files |
 
@@ -211,6 +213,8 @@ Health and readiness are intentionally separate:
 | Kubernetes centralized logs | Implemented | Loki / Grafana Alloy evidence under `docs/evidence/phase-16a/` |
 | Helm render validation | Implemented | `docs/evidence/phase-16a/stage-27a-helm-render-validation.md` |
 | Helm runtime validation | Implemented | `docs/evidence/phase-16a/stage-27b-helm-runtime-validation.md` |
+| Helm CI validation | Implemented | `.github/workflows/ci.yml` |
+| Kubernetes NetworkPolicy | Implemented | `charts/lfcs-dashboard/templates/postgres-ingress-policy.yaml` |
 
 ## SLO and Alerting Model
 
@@ -342,6 +346,7 @@ Implemented Kubernetes areas include:
 - in-cluster Prometheus monitoring
 - Kubernetes alerting
 - centralized Kubernetes logs through Grafana Alloy and Loki
+- PostgreSQL ingress restriction through Kubernetes NetworkPolicy
 
 The Helm chart packages the application stack:
 
@@ -354,6 +359,7 @@ The Helm workflow validates:
 - `helm lint`
 - `helm template`
 - PostgreSQL persistence toggle rendering
+- NetworkPolicy render toggle
 - `helm install`
 - PostgreSQL rollout
 - application rollout
@@ -400,7 +406,6 @@ Current limitations:
 - no cloud load balancer edge such as ALB
 - no image registry promotion workflow yet
 - no GitOps controller yet
-- no Kubernetes NetworkPolicy yet
 - no distributed tracing yet
 - no external notification integration such as Slack, PagerDuty, Opsgenie, or incident.io
 - no multi-AZ / high-availability architecture
@@ -409,20 +414,18 @@ Current limitations:
 
 Next high-value improvements:
 
-1. Add Helm CI checks.
-2. Add Kubernetes NetworkPolicy.
-3. Add GHCR or ECR image registry workflow.
-4. Add GitOps / Argo CD.
-5. Add OpenTelemetry tracing with Tempo or Jaeger.
-6. Add DNS/TLS public deployment path.
-7. Add stronger cloud-native deployment path through ECS or EKS.
+1. Add GHCR or ECR image registry workflow.
+2. Add GitOps / Argo CD.
+3. Add OpenTelemetry tracing with Tempo or Jaeger.
+4. Add DNS/TLS public deployment path.
+5. Add stronger cloud-native deployment path through ECS or EKS.
 
 ## Interview Framing
 
 Good one-sentence summary:
 
 ```text
-I built an operations-focused DevOps/platform portfolio service around a React, Node, and PostgreSQL application, then operated it through Docker Compose, AWS EC2/Terraform, local Kubernetes, and Helm while adding metrics, dashboards, alerting, synthetic monitoring, centralized logs, backup/restore testing, incident drills, runbooks, and evidence documentation.
+I built an operations-focused DevOps/platform portfolio service around a React, Node, and PostgreSQL application, then operated it through Docker Compose, AWS EC2/Terraform, local Kubernetes, and Helm while adding metrics, dashboards, alerting, synthetic monitoring, centralized logs, backup/restore testing, incident drills, runbooks, Kubernetes NetworkPolicy, and evidence documentation.
 ```
 
 Honest limitation statement:

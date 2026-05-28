@@ -77,26 +77,43 @@ Then confirm the image can be pulled from the environment where Kubernetes runs:
 docker pull ghcr.io/laaksotommierik/lfcs-practice-dashboard:latest
 ```
 
-If the package is private, authenticate first:
+If the package is private, Docker login only authenticates the local Docker client. Kubernetes Pods still need image pull credentials through `imagePullSecrets`.
 
-```bash
-echo '<GITHUB_TOKEN>' | docker login ghcr.io -u <GITHUB_USERNAME> --password-stdin
-```
-
-## Install or upgrade with mutable latest
-
-Create or reuse the namespace:
+Create or reuse the namespace before creating the pull secret:
 
 ```bash
 kubectl create namespace lfcs-dashboard --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-Install or upgrade the release:
+Create a GHCR pull secret for Kubernetes:
+
+```bash
+kubectl -n lfcs-dashboard create secret docker-registry ghcr-pull-secret \
+  --docker-server=ghcr.io \
+  --docker-username=<GITHUB_USERNAME> \
+  --docker-password=<GITHUB_TOKEN> \
+  --docker-email=<EMAIL>
+```
+
+The token must be able to read the GHCR package. For a private package, use a token with package read access.
+
+## Install or upgrade with mutable latest
+
+Install or upgrade the release for a public GHCR package:
 
 ```bash
 helm upgrade --install lfcs-dashboard charts/lfcs-dashboard \
   --namespace lfcs-dashboard \
   -f charts/lfcs-dashboard/values-ghcr.yaml
+```
+
+Install or upgrade the release for a private GHCR package:
+
+```bash
+helm upgrade --install lfcs-dashboard charts/lfcs-dashboard \
+  --namespace lfcs-dashboard \
+  -f charts/lfcs-dashboard/values-ghcr.yaml \
+  --set app.imagePullSecrets[0].name=ghcr-pull-secret
 ```
 
 If the Pod template does not otherwise change, Helm may not create a new rollout. To force a fresh Pod when retesting the mutable `latest` tag, restart the Deployment after the upgrade:
@@ -128,18 +145,26 @@ kubectl -n lfcs-dashboard get deployment lfcs-dashboard \
   -o jsonpath='{.spec.template.spec.containers[0].imagePullPolicy}{"\n"}'
 ```
 
-Expected output:
+For private GHCR packages, verify the Deployment references the pull secret:
+
+```bash
+kubectl -n lfcs-dashboard get deployment lfcs-dashboard \
+  -o jsonpath='{.spec.template.spec.imagePullSecrets[0].name}{"\n"}'
+```
+
+Expected output for the mutable latest path:
 
 ```text
 ghcr.io/laaksotommierik/lfcs-practice-dashboard:latest
 Always
+ghcr-pull-secret
 ```
 
 ## Preferred immutable tag deployment
 
 For a production-like release workflow, deploy an immutable `sha-*` tag from the GHCR workflow instead of mutable `latest`.
 
-Example:
+Example for a public GHCR package:
 
 ```bash
 IMAGE_TAG=sha-abcdef1
@@ -149,6 +174,19 @@ helm upgrade --install lfcs-dashboard charts/lfcs-dashboard \
   -f charts/lfcs-dashboard/values-ghcr.yaml \
   --set app.image.tag="${IMAGE_TAG}" \
   --set app.image.pullPolicy=IfNotPresent
+```
+
+Example for a private GHCR package:
+
+```bash
+IMAGE_TAG=sha-abcdef1
+
+helm upgrade --install lfcs-dashboard charts/lfcs-dashboard \
+  --namespace lfcs-dashboard \
+  -f charts/lfcs-dashboard/values-ghcr.yaml \
+  --set app.image.tag="${IMAGE_TAG}" \
+  --set app.image.pullPolicy=IfNotPresent \
+  --set app.imagePullSecrets[0].name=ghcr-pull-secret
 ```
 
 Using a different immutable tag changes the Deployment Pod template, so Kubernetes creates a new ReplicaSet and rolls out the new image.
@@ -189,8 +227,10 @@ For portfolio evidence, capture:
 ```bash
 helm template lfcs-dashboard charts/lfcs-dashboard --namespace lfcs-dashboard -f charts/lfcs-dashboard/values-ghcr.yaml | grep 'ghcr.io/laaksotommierik/lfcs-practice-dashboard'
 helm template lfcs-dashboard charts/lfcs-dashboard --namespace lfcs-dashboard -f charts/lfcs-dashboard/values-ghcr.yaml | grep 'imagePullPolicy: Always'
+helm template lfcs-dashboard charts/lfcs-dashboard --namespace lfcs-dashboard -f charts/lfcs-dashboard/values-ghcr.yaml --set app.imagePullSecrets[0].name=ghcr-pull-secret | grep -A2 'imagePullSecrets'
 kubectl -n lfcs-dashboard get deployment lfcs-dashboard -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
 kubectl -n lfcs-dashboard get deployment lfcs-dashboard -o jsonpath='{.spec.template.spec.containers[0].imagePullPolicy}{"\n"}'
+kubectl -n lfcs-dashboard get deployment lfcs-dashboard -o jsonpath='{.spec.template.spec.imagePullSecrets[0].name}{"\n"}'
 kubectl -n lfcs-dashboard rollout status deployment/lfcs-dashboard
 kubectl -n lfcs-dashboard get pods -o wide
 curl -fsS http://127.0.0.1:3000/healthz
@@ -199,4 +239,4 @@ curl -fsS http://127.0.0.1:3000/readyz
 
 ## Current limitation
 
-This runbook documents the GHCR-backed Helm deployment path. It does not prove that every future image tag is good. Runtime validation must still verify rollout, readiness, endpoint behavior, and the exact image tag after each image change.
+This runbook documents the GHCR-backed Helm deployment path. It does not prove that every future image tag is good. Runtime validation must still verify rollout, readiness, endpoint behavior, image pull secret wiring for private packages, and the exact image tag after each image change.

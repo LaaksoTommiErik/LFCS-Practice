@@ -4,175 +4,219 @@
 
 ## Overview
 
-LFCS Study Dashboard is an observability-focused DevOps portfolio project.
+LFCS Study Dashboard is an operations-focused DevOps / Observability / Platform Engineering portfolio project.
 
-It started as a personal Linux Foundation Certified System Administrator study tracker, but has been expanded into a production-style service operations case study.
+It started as a personal Linux Foundation Certified System Administrator study tracker, but has been expanded into a production-style service operations case study around a real web application.
 
-The purpose is to demonstrate that a service can be:
+The project demonstrates the operational loop:
 
-- built
-- containerized
-- instrumented
-- monitored
-- alerted on
-- backed up
-- restored
-- broken intentionally
-- recovered
-- documented through runbooks and incident notes
+```text
+build -> deploy -> observe -> alert -> fail -> recover -> document -> automate
+```
 
-This is a portfolio environment with local and AWS baseline deployment evidence, not a claim of real production on-call experience.
+This is a portfolio environment with local, Linux, container, AWS, Kubernetes, Helm, observability, recovery, and incident-response evidence. It is not a claim of real production on-call experience.
 
-## Project Highlights
+## What This Project Proves
+
+The purpose of this repository is to show that a service can be:
+
+- built as a full-stack web application
+- packaged into a Docker image
+- run through Docker Compose
+- deployed on Linux with systemd and Nginx
+- deployed to an AWS EC2 baseline through Terraform
+- deployed to local Kubernetes with kind
+- packaged and validated through Helm
+- instrumented with Prometheus metrics
+- visualized through Grafana dashboards
+- monitored with synthetic checks
+- alerted on through Prometheus and Alertmanager
+- backed up and restored with PostgreSQL procedures
+- broken intentionally through controlled incident drills
+- recovered and documented through runbooks, evidence files, and postmortems
+- extended with centralized Kubernetes logs through Grafana Alloy and Loki
+
+The strongest target roles for this project are:
+
+- Junior Observability Engineer
+- Junior DevOps Engineer
+- Junior Platform Engineer
+- Cloud Operations Engineer
+- SRE-adjacent junior role
+
+## Current Project Highlights
 
 - Full-stack web service built with React, Vite, Express, Node.js, and PostgreSQL.
 - Session-based authentication with CSRF protection and Argon2id password hashing.
 - PostgreSQL-backed persistence for users, sessions, and LFCS progress records.
-- Docker production-style runtime and Docker Compose operations stack.
-- Prometheus metrics, Grafana dashboards, SLO-oriented alert rules, and Blackbox synthetic monitoring.
-- Alertmanager notification routing to a local webhook receiver with generated alert-delivery evidence.
-- Tested PostgreSQL backup and restore workflow with destructive restore verification.
-- Controlled incident simulation with Prometheus detection, Alertmanager delivery, service recovery, and postmortem documentation.
-- GitHub Actions CI for build, smoke testing, PostgreSQL-backed verification, Docker validation, and security scanning.
-- Terraform-managed AWS EC2 baseline deployment with Docker Compose, public health/readiness verification, EC2-local observability checks, and documented teardown.
-- Operational documentation including runbooks, SLOs, release notes, evidence files, and incident reports.
-- Local Kubernetes deployment with kind, PostgreSQL, app Deployment/Service, health/readiness probes, rollout/rollback evidence, and in-cluster Prometheus monitoring.
+- Docker production-style image and Docker Compose operations stack.
+- GitHub Actions CI for build, smoke testing, Docker validation, PostgreSQL-backed verification, and security scanning.
+- Prometheus `/metrics` endpoint with request counters and latency histograms.
+- Grafana dashboards and SLO-oriented Prometheus alert rules.
+- Blackbox synthetic monitoring for endpoint-level availability checks.
+- Alertmanager routing to a local webhook receiver for alert-delivery evidence.
+- PostgreSQL backup and destructive restore testing.
+- Controlled incident drill with detection, alert routing, recovery, verification, and postmortem documentation.
+- Terraform-managed AWS EC2 baseline deployment with Docker Compose and public health/readiness verification.
+- Local Kubernetes deployment with kind, Deployments, Services, ConfigMaps, Secrets, PVCs, probes, resource limits, rollout evidence, and rollback evidence.
+- Kubernetes monitoring with Prometheus.
+- Kubernetes centralized log path using Grafana Alloy and Loki.
+- Helm chart for the application stack with lint, template/render, install, upgrade, rollback, and uninstall validation.
+- Operational documentation including runbooks, SLOs, security notes, architecture docs, evidence files, and incident reports.
 
-## Why This Project Exists
+## Architecture Summary
 
-Most beginner projects stop at application functionality.
-
-This project focuses on the operational layer around the application:
-
-- Can the service start reliably?
-- Can the service expose health and readiness?
-- Can Prometheus scrape useful metrics?
-- Can dashboards show service behavior?
-- Can alerts detect failure?
-- Can Alertmanager route notifications?
-- Can data be backed up and restored?
-- Can an incident be detected, mitigated, verified, and documented?
-
-The goal is to build evidence for junior Observability Engineer, DevOps Engineer, Cloud Operations, and SRE-adjacent roles.
-
-## Current Architecture
-
-| Layer | Technology |
+| Layer | Technology / Tooling |
 |---|---|
 | Frontend | React, Vite |
 | Backend | Node.js, Express |
-| Database | PostgreSQL, pg |
-| Authentication | express-session, PostgreSQL session store, CSRF protection |
+| Database | PostgreSQL, `pg` |
+| Authentication | `express-session`, PostgreSQL session store, CSRF protection |
 | Password security | Argon2id |
+| Local Linux runtime | Ubuntu VM, systemd, Nginx |
 | Container runtime | Docker |
 | Local operations stack | Docker Compose |
-| Metrics | Prometheus, prom-client |
+| CI / security evidence | GitHub Actions, Trivy |
+| Metrics | Prometheus, `prom-client` |
 | Dashboards | Grafana |
 | Synthetic monitoring | Prometheus Blackbox Exporter |
-| Alert routing | Alertmanager |
-| Alert evidence receiver | Local Node.js webhook receiver |
+| Alerting | Prometheus alert rules, Alertmanager |
+| Alert evidence | Local Node.js webhook receiver |
+| Logs | Structured JSON logs, journald, Grafana Alloy, Loki |
 | Load testing | k6 smoke-load test |
-| CI/CD evidence | GitHub Actions |
+| Recovery | PostgreSQL backup, restore, destructive restore test |
 | Cloud baseline | AWS EC2 |
 | Infrastructure as Code | Terraform |
-| Linux deployment evidence | Ubuntu, systemd, Nginx |
-| Documentation | Runbooks, SLOs, incident notes, evidence files |
+| Kubernetes | kind, Deployments, Services, ConfigMaps, Secrets, PVCs, probes |
+| Kubernetes packaging | Helm |
+| Documentation | Architecture docs, runbooks, SLOs, incident notes, evidence files |
 
-See the full architecture document:
+Full architecture document:
 
-    docs/ARCHITECTURE.md
+```text
+docs/ARCHITECTURE.md
+```
 
-## Operations Stack
+## Runtime and Deployment Paths
 
-The local Docker Compose stack includes:
+| Runtime path | Purpose | Status |
+|---|---|---|
+| Local Node runtime | Fast local application verification | Implemented |
+| Ubuntu + systemd + Nginx | Linux service-management and reverse-proxy evidence | Implemented |
+| Docker image | Repeatable application packaging | Implemented |
+| Docker Compose | Local app + PostgreSQL + observability stack | Implemented |
+| AWS EC2 + Terraform | Baseline cloud deployment evidence | Implemented |
+| Kubernetes manifests on kind | Local Kubernetes operations evidence | Implemented |
+| Helm chart on kind | Local Kubernetes release workflow evidence | Implemented |
+
+## Docker Compose Operations Stack
+
+The Docker Compose path runs the application, PostgreSQL, and the local observability stack.
 
 | Service | Purpose |
 |---|---|
-| lfcs-dashboard | Express/Node application serving the React production build |
-| postgres | PostgreSQL database for users, sessions, and progress |
-| prometheus | Metrics scraping and alert rule evaluation |
-| grafana | Dashboards and visualization |
-| blackbox | Synthetic endpoint checks |
-| alertmanager | Alert grouping, routing, and notification dispatch |
-| alert-webhook | Local webhook receiver for Alertmanager evidence |
-| k6 | Local smoke-load testing |
+| `lfcs-dashboard` | Express / Node app serving the React production build |
+| `postgres` | PostgreSQL database |
+| `prometheus` | Metrics scraping and alert-rule evaluation |
+| `grafana` | Dashboarding and visualization |
+| `blackbox` | Synthetic endpoint checks |
+| `alertmanager` | Alert grouping, routing, and notification dispatch |
+| `alert-webhook` | Local webhook receiver for alert-delivery evidence |
+| `k6` | Smoke-load testing |
 
 Start the stack:
 
-    docker compose up -d --build
+```bash
+docker compose up -d --build
+```
 
-Use an alternate app host port when local port 3000 is already in use:
+Use an alternate app host port when local port `3000` is already in use:
 
-    LFCS_DASHBOARD_PORT=3002 docker compose up -d --build
+```bash
+LFCS_DASHBOARD_PORT=3002 docker compose up -d --build
+```
 
-## AWS / Terraform Baseline Deployment
+Verify core endpoints:
 
-Phase 15A added a reproducible AWS baseline deployment.
-
-The AWS baseline provisions one Ubuntu EC2 host with Terraform, installs Docker through `user_data`, deploys the existing Docker Compose stack, exposes the app through public HTTP on port 80, and verifies the observability stack from the EC2 host-local network.
-
-This is intentionally a baseline cloud deployment, not a production-grade multi-AZ AWS architecture.
-
-### What the AWS deployment proves
-
-- Terraform can provision the EC2 baseline.
-- SSH ingress is restricted to the operator public IP `/32`.
-- Public ingress is limited to HTTP port 80 for the dashboard.
-- The EC2 instance requires IMDSv2.
-- The root EBS volume is encrypted.
-- Docker is installed automatically through EC2 `user_data`.
-- The Docker Compose stack runs on the EC2 host.
-- Public `/healthz` works.
-- Public `/readyz` works and verifies PostgreSQL readiness.
-- `/metrics` works from the EC2-local path.
-- Prometheus, Grafana, Alertmanager, Blackbox Exporter, and the local alert webhook are reachable from the EC2 host.
-- Terraform teardown was executed after evidence collection.
-
-### AWS documentation and evidence
-
-| Document | Purpose |
-|---|---|
-| `infra/aws/README.md` | Terraform baseline documentation |
-| `docs/runbooks/aws-ec2-deployment.md` | AWS EC2 deployment and teardown runbook |
-| `docs/evidence/phase-15a/aws-ec2-deployment-evidence.md` | Public endpoint, Compose, metrics, observability, and security group evidence |
-| `docs/evidence/phase-15a/aws-ec2-teardown-evidence.md` | Terraform destroy evidence |
-
-### AWS scope limitations
-
-The current AWS deployment does not include DNS, TLS, ALB, RDS, ECS, EKS, S3 backups, Secrets Manager, Terraform remote state, or multi-AZ architecture. Those are intentionally left for later phases.
+```bash
+curl -fsS http://127.0.0.1:3002/healthz
+curl -fsS http://127.0.0.1:3002/readyz
+curl -fsS http://127.0.0.1:3002/metrics | head
+```
 
 ## Operational Endpoints
 
 | Endpoint | Purpose |
 |---|---|
-| /healthz | Process-level health check |
-| /readyz | Readiness check including PostgreSQL query |
-| /metrics | Prometheus metrics |
-| /api/csrf-token | CSRF token |
-| /api/login | Login |
-| /api/logout | Logout |
-| /api/current-user | Current authenticated user |
-| /api/progress | User progress persistence |
+| `/healthz` | Process-level health check |
+| `/readyz` | Readiness check including PostgreSQL connectivity |
+| `/metrics` | Prometheus metrics |
+| `/api/csrf-token` | CSRF token |
+| `/api/login` | Login |
+| `/api/logout` | Logout |
+| `/api/current-user` | Current authenticated user |
+| `/api/progress` | User progress persistence |
 
-Example checks:
+Health and readiness are intentionally separate:
 
-    curl -fsS http://127.0.0.1:3002/healthz
-    curl -fsS http://127.0.0.1:3002/readyz
-    curl -fsS http://127.0.0.1:3002/metrics | head
+- `/healthz` proves the process is alive.
+- `/readyz` proves the app can serve normal DB-backed traffic.
 
 ## Observability Capabilities
 
-| Capability | Status | Evidence |
+| Capability | Status | Main evidence |
 |---|---|---|
-| Structured JSON request logs | Implemented | RUNBOOK.md |
-| Prometheus /metrics endpoint | Implemented | docs/OBSERVABILITY-EVIDENCE.md |
-| Grafana dashboarding | Implemented | ops/grafana/ |
-| SLO documentation | Implemented | docs/SLO.md |
-| Prometheus alert rules | Implemented | ops/prometheus/alerts/ |
-| Synthetic monitoring | Implemented | docs/SYNTHETIC-MONITORING.md |
-| Alertmanager routing | Implemented | docs/evidence/phase-14a/alertmanager-routing-test.md |
-| Incident simulation | Implemented | docs/incidents/INCIDENT-001-lfcs-dashboard-outage-drill.md |
-| Backup and restore testing | Implemented | docs/evidence/phase-13/restore-test.md |
+| Structured JSON request logs | Implemented | `RUNBOOK.md` |
+| Prometheus `/metrics` endpoint | Implemented | `docs/OBSERVABILITY-EVIDENCE.md` |
+| Grafana dashboarding | Implemented | `ops/grafana/` |
+| SLO documentation | Implemented | `docs/SLO.md` |
+| Prometheus alert rules | Implemented | `ops/prometheus/alerts/` |
+| Synthetic monitoring | Implemented | `docs/SYNTHETIC-MONITORING.md` |
+| Alertmanager routing | Implemented | `docs/evidence/phase-14a/alertmanager-routing-test.md` |
+| Controlled outage drill | Implemented | `docs/evidence/phase-14b/incident-app-outage-evidence.md` |
+| Incident postmortem | Implemented | `docs/incidents/INCIDENT-001-lfcs-dashboard-outage-drill.md` |
+| PostgreSQL backup/restore | Implemented | `docs/evidence/phase-13/restore-test.md` |
+| AWS EC2 deployment evidence | Implemented | `docs/evidence/phase-15a/aws-ec2-deployment-evidence.md` |
+| Kubernetes deployment evidence | Implemented | `docs/evidence/phase-16a/` |
+| Kubernetes monitoring | Implemented | `docs/evidence/phase-16a/stage-20-kubernetes-monitoring-validation.md` |
+| Kubernetes centralized logs | Implemented | Loki / Grafana Alloy evidence under `docs/evidence/phase-16a/` |
+| Helm render validation | Implemented | `docs/evidence/phase-16a/stage-27a-helm-render-validation.md` |
+| Helm runtime validation | Implemented | `docs/evidence/phase-16a/stage-27b-helm-runtime-validation.md` |
+
+## SLO and Alerting Model
+
+Request-based SLOs exclude operational probe paths:
+
+```promql
+route!~"^/(metrics|healthz|readyz|health)$"
+```
+
+The current SLO chain is:
+
+```text
+docs/SLO.md
+-> direct Prometheus alerts
+-> Prometheus recording rules
+-> Grafana-consumed recorded series
+-> Kubernetes alert rules
+```
+
+Core alert areas:
+
+- dashboard down
+- high error ratio
+- high p95 latency
+- synthetic endpoint failure
+- database readiness failure
+
+Alert path:
+
+```text
+Prometheus alert rule
+-> Alertmanager
+-> local webhook receiver
+-> evidence file
+```
 
 ## Reliability and Recovery
 
@@ -180,15 +224,21 @@ The project includes a tested PostgreSQL recovery workflow.
 
 Backup script:
 
-    scripts/backup-postgres.sh
+```text
+scripts/backup-postgres.sh
+```
 
 Restore script:
 
-    scripts/restore-postgres.sh
+```text
+scripts/restore-postgres.sh
+```
 
 Automated restore test:
 
-    npm run test:postgres-restore
+```bash
+npm run test:postgres-restore
+```
 
 The restore test proves:
 
@@ -197,174 +247,157 @@ The restore test proves:
 - marker data is deleted
 - restore is executed
 - required PostgreSQL tables exist after restore
-- /readyz returns ready after restore
+- `/readyz` returns ready after restore
 - deleted marker data returns after restore
 
 Recovery documentation:
 
-    docs/runbooks/backup-restore.md
-    docs/runbooks/rollback.md
-    docs/evidence/phase-13/restore-test.md
+```text
+docs/runbooks/backup-restore.md
+docs/runbooks/rollback.md
+docs/evidence/phase-13/restore-test.md
+```
 
-## Alerting and Incident Response
+## AWS / Terraform Baseline
 
-The project includes local Alertmanager routing.
+The AWS baseline uses Terraform to provision one Ubuntu EC2 host.
 
-Alert path:
+The EC2 path proves:
 
-    Prometheus alert rule
-    -> Alertmanager
-    -> local webhook receiver
-    -> evidence file
+- Terraform can provision the baseline infrastructure.
+- SSH ingress can be restricted to the operator public IP `/32`.
+- Public HTTP ingress can expose the dashboard on port `80`.
+- The EC2 instance can require IMDSv2.
+- The root EBS volume can be encrypted.
+- Docker can be installed through EC2 `user_data`.
+- The Docker Compose stack can run on the EC2 host.
+- Public `/healthz` and `/readyz` verification can be collected.
+- Observability services can be verified from the EC2 host-local network.
+- Terraform teardown can be executed after evidence collection.
 
-Alertmanager verification:
-
-    npm run test:alertmanager-routing
-
-Incident drill:
-
-    npm run test:incident-app-outage
-
-The incident drill proves:
-
-- controlled service outage
-- Prometheus detects LFCSDashboardDown
-- Alertmanager routes the alert
-- webhook receiver records the alert
-- service is restarted
-- /readyz returns ready after recovery
-- postmortem is generated
-
-Incident documentation:
-
-    docs/runbooks/incident-response.md
-    docs/incidents/README.md
-    docs/incidents/INCIDENT-001-lfcs-dashboard-outage-drill.md
-    docs/evidence/phase-14b/incident-app-outage-evidence.md
-
-## Verification Commands
-
-Core local checks:
-
-    npm run build
-    npm run smoke:local
-
-Operational drills:
-
-    npm run test:postgres-restore
-    npm run test:alertmanager-routing
-    npm run test:incident-app-outage
-
-Docker Compose validation:
-
-    docker compose -f compose.yml config
-
-Prometheus and Alertmanager checks:
-
-    curl -fsS http://127.0.0.1:9090/api/v1/alerts
-    curl -fsS http://127.0.0.1:9090/api/v1/alertmanagers
-    curl -fsS http://127.0.0.1:9093/-/ready
-    curl -fsS http://127.0.0.1:9094/healthz
-    curl -fsS http://127.0.0.1:9094/events
-
-## Documentation Index
+AWS documentation and evidence:
 
 | Document | Purpose |
 |---|---|
-| docs/ARCHITECTURE.md | Current architecture |
-| RUNBOOK.md | General operational runbook |
-| docs/COMPOSE-OPERATIONS.md | Docker Compose operations stack |
-| docs/DOCKER.md | Docker runtime documentation |
-| docs/SLO.md | Service Level Objectives and SLIs |
-| docs/SYNTHETIC-MONITORING.md | Blackbox synthetic monitoring |
-| docs/runbooks/alertmanager-routing.md | Alertmanager routing runbook |
-| docs/runbooks/incident-response.md | Incident response workflow |
-| docs/runbooks/backup-restore.md | PostgreSQL backup and restore |
-| docs/runbooks/rollback.md | Code and data rollback |
-| docs/incidents/README.md | Incident index |
-| docs/incidents/INCIDENT-001-lfcs-dashboard-outage-drill.md | Controlled outage postmortem |
-| docs/OBSERVABILITY-EVIDENCE.md | Observability evidence index |
-| docs/LOCAL-QUALITY-GATES.md | Local quality gates |
-| docs/SECURITY.md | Security and secrets policy |
-| docs/RELEASE.md | Release and change management |
-| docs/PHASE-15B-AWS-PORTFOLIO-SUMMARY.md | Employer-facing AWS deployment summary |
+| `infra/aws/README.md` | Terraform baseline documentation |
+| `docs/runbooks/aws-ec2-deployment.md` | AWS EC2 deployment and teardown runbook |
+| `docs/evidence/phase-15a/aws-ec2-deployment-evidence.md` | Public endpoint, Compose, metrics, observability, and security group evidence |
+| `docs/evidence/phase-15a/aws-ec2-teardown-evidence.md` | Terraform destroy evidence |
 
-## Evidence Highlights
+Current AWS limitations:
 
-| Evidence | File |
+- no DNS/TLS public production URL yet
+- no ALB yet
+- no RDS yet
+- no ECS/EKS yet
+- no S3 backup path yet
+- no Secrets Manager integration yet
+- no remote Terraform state yet
+- no multi-AZ architecture
+
+## Kubernetes and Helm
+
+The local Kubernetes path uses kind.
+
+Implemented Kubernetes areas include:
+
+- namespace separation
+- PostgreSQL Deployment, Service, and PVC
+- LFCS Dashboard Deployment and Service
+- ConfigMap-based application configuration
+- Kubernetes Secret for local/dev-like sensitive values
+- liveness probe using `/healthz`
+- readiness probe using `/readyz`
+- CPU and memory requests/limits
+- rollout and rollback validation
+- in-cluster Prometheus monitoring
+- Kubernetes alerting
+- centralized Kubernetes logs through Grafana Alloy and Loki
+
+The Helm chart packages the application stack:
+
+```text
+charts/lfcs-dashboard/
+```
+
+The Helm workflow validates:
+
+- `helm lint`
+- `helm template`
+- PostgreSQL persistence toggle rendering
+- `helm install`
+- PostgreSQL rollout
+- application rollout
+- `/healthz`, `/readyz`, and `/metrics` verification through port-forwarding
+- smoke test through Kubernetes Service
+- `helm upgrade`
+- `helm rollback`
+- `helm uninstall`
+
+Helm runbook and evidence:
+
+```text
+docs/runbooks/helm-release-workflow.md
+docs/evidence/phase-16a/stage-27a-helm-render-validation.md
+docs/evidence/phase-16a/stage-27b-helm-runtime-validation.md
+```
+
+## Documentation Map
+
+| Document | Purpose |
 |---|---|
-| PostgreSQL backup and restore test | docs/evidence/phase-13/restore-test.md |
-| Alertmanager routing test | docs/evidence/phase-14a/alertmanager-routing-test.md |
-| Incident outage drill evidence | docs/evidence/phase-14b/incident-app-outage-evidence.md |
-| Load-test evidence | docs/evidence/phase-12/ |
-| Observability evidence checklist | docs/OBSERVABILITY-EVIDENCE.md |
-| AWS EC2 Terraform deployment evidence | docs/evidence/phase-15a/aws-ec2-deployment-evidence.md |
-| AWS EC2 Terraform teardown evidence | docs/evidence/phase-15a/aws-ec2-teardown-evidence.md |
-
-## Local Admin User
-
-The app does not include a hardcoded default admin account.
-
-For Docker Compose, create an admin user inside the running app container:
-
-    docker compose exec \
-      -e ADMIN_EMAIL="admin@example.com" \
-      -e ADMIN_INITIAL_PASSWORD="change-this-local-password" \
-      lfcs-dashboard npm run create-admin-user
-
-If the email already exists, the script will not reset the password. Use a different email or add a proper password reset/admin maintenance script later.
-
-## PostgreSQL Connection Note
-
-Host local development should typically use a localhost DATABASE_URL:
-
-    postgresql://USER:PASS@127.0.0.1:5432/DBNAME
-
-Docker Compose app containers should use the Compose service hostname:
-
-    postgresql://lfcs:lfcs@postgres:5432/lfcs_dashboard
-
-Inside a container, 127.0.0.1 points to that same container, not the PostgreSQL service.
+| `docs/ARCHITECTURE.md` | Current architecture and runtime paths |
+| `docs/OBSERVABILITY-EVIDENCE.md` | Observability and operational evidence index |
+| `docs/SLO.md` | SLOs, SLIs, PromQL, and alert relationships |
+| `docs/SECURITY.md` | Security posture, secrets, known gaps, and scope boundaries |
+| `docs/SYNTHETIC-MONITORING.md` | Blackbox / synthetic monitoring notes |
+| `docs/runbooks/` | Operational procedures |
+| `docs/incidents/` | Incident postmortems |
+| `docs/evidence/` | Phase-by-phase verification evidence |
+| `infra/aws/README.md` | AWS EC2 / Terraform baseline documentation |
+| `charts/lfcs-dashboard/` | Helm chart for local Kubernetes release workflow |
 
 ## Current Limitations
 
-This is a portfolio environment, not a production service with real users or on-call obligations.
+This project is intentionally honest about what it is and is not.
 
 Current limitations:
 
 - no real production users
 - no real production on-call rotation
-- no production Kubernetes deployment yet
-- no DNS/TLS-backed public production URL yet
-- no production-grade AWS architecture yet
-- no distributed tracing pipeline yet
-- no centralized log backend such as Loki or Elasticsearch yet
-- no external notification integration such as Slack, PagerDuty, Opsgenie, or incident.io yet
-- local secrets and example credentials are for development only
+- no production Kubernetes cluster
+- no managed PostgreSQL such as RDS
+- no DNS/TLS public production URL
+- no cloud load balancer edge such as ALB
+- no image registry promotion workflow yet
+- no GitOps controller yet
+- no Kubernetes NetworkPolicy yet
+- no distributed tracing yet
+- no external notification integration such as Slack, PagerDuty, Opsgenie, or incident.io
+- no multi-AZ / high-availability architecture
 
-These are known gaps, not hidden claims.
+## Current Roadmap
 
-## Roadmap
+Next high-value improvements:
 
-High-value next improvements:
+1. Add Helm CI checks.
+2. Add Kubernetes NetworkPolicy.
+3. Add GHCR or ECR image registry workflow.
+4. Add GitOps / Argo CD.
+5. Add OpenTelemetry tracing with Tempo or Jaeger.
+6. Add DNS/TLS public deployment path.
+7. Add stronger cloud-native deployment path through ECS or EKS.
 
-1. Add a database-readiness incident drill where /healthz stays healthy but /readyz fails.
-2. Add Loki or another log aggregation path.
-3. Add basic OpenTelemetry tracing.
-4. Add Kubernetes Grafana integration, alerting, centralized logs, and tracing.
-5. Add DNS/TLS and a more production-like AWS edge layer.
-6. Add external notification routing later, such as Slack or PagerDuty-style integration.
+## Interview Framing
 
-## Portfolio Framing
+Good one-sentence summary:
 
-This repository is best understood as a practical operations case study.
+```text
+I built an operations-focused DevOps/platform portfolio service around a React, Node, and PostgreSQL application, then operated it through Docker Compose, AWS EC2/Terraform, local Kubernetes, and Helm while adding metrics, dashboards, alerting, synthetic monitoring, centralized logs, backup/restore testing, incident drills, runbooks, and evidence documentation.
+```
 
-It demonstrates preparation for junior roles involving:
+Honest limitation statement:
 
-- observability
-- DevOps
-- cloud operations
-- platform engineering
-- SRE-adjacent work
-
-It does not claim professional production experience. It shows structured, reproducible, hands-on preparation for that environment.
+```text
+I do not claim production on-call experience yet. This project is evidence that I have deliberately practiced the mechanics of operating services and I want to move into real platform, DevOps, observability, or SRE-adjacent work under senior guidance.
+```

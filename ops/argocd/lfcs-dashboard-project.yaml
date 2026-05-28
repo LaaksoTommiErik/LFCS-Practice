@@ -1,0 +1,15 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: lfcs-dashboard
+  namespace: argocd
+spec:
+  description: LFCS Dashboard local GitOps project
+  sourceRepos:
+    - https://github.com/LaaksoTommiErik/LFCS-Practice.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: lfcs-dashboard
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

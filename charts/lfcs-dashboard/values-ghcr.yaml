@@ -1,0 +1,10 @@
+# Optional values file for deploying the LFCS Dashboard Helm chart with the GitHub Container Registry image.
+#
+# This file is intentionally not the default values file.
+# The default values remain kind/local-development oriented until the GHCR-backed runtime path is tested end-to-end.
+
+app:
+  image:
+    repository: ghcr.io/laaksotommierik/lfcs-practice-dashboard
+    tag: latest
+    pullPolicy: IfNotPresent

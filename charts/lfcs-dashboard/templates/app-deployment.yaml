@@ -18,6 +18,10 @@ spec:
         app.kubernetes.io/name: {{ include "lfcs-dashboard.name" . }}
         app.kubernetes.io/component: app
     spec:
+      {{- with .Values.app.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: lfcs-dashboard
           image: "{{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}"

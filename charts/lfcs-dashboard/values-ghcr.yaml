@@ -1,0 +1,13 @@
+# Optional values file for deploying the LFCS Dashboard Helm chart with the GitHub Container Registry image.
+#
+# This file is intentionally not the default values file.
+# The default values remain kind/local-development oriented until the GHCR-backed runtime path is tested end-to-end.
+#
+# Because this file uses the mutable `latest` tag, the pull policy is `Always` so Kubernetes checks the registry
+# when a Pod is created. For production-like promotion, prefer overriding `app.image.tag` with an immutable `sha-*` tag.
+
+app:
+  image:
+    repository: ghcr.io/laaksotommierik/lfcs-practice-dashboard
+    tag: latest
+    pullPolicy: Always

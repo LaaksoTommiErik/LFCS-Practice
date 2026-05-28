@@ -11,22 +11,24 @@ It started as a personal Linux Foundation Certified System Administrator study t
 The project demonstrates the operational loop:
 
 ```text
-build -> deploy -> observe -> alert -> fail -> recover -> document -> automate
+build -> package -> publish -> deploy -> observe -> alert -> fail -> recover -> document -> automate
 ```
 
-This is a portfolio environment with local, Linux, container, AWS, Kubernetes, Helm, observability, recovery, and incident-response evidence. It is not a claim of real production on-call experience.
+This is a portfolio environment with local, Linux, container, AWS, Kubernetes, Helm, GHCR image publishing, observability, recovery, and incident-response evidence. It is not a claim of real production on-call experience.
 
 ## What This Project Proves
 
-The purpose of this repository is to show that a service can be:
+The repository is intended to show that a service can be:
 
 - built as a full-stack web application
 - packaged into a Docker image
+- published as a container image artifact through GitHub Container Registry
 - run through Docker Compose
 - deployed on Linux with systemd and Nginx
 - deployed to an AWS EC2 baseline through Terraform
 - deployed to local Kubernetes with kind
 - packaged and validated through Helm
+- constrained with Kubernetes NetworkPolicy
 - instrumented with Prometheus metrics
 - visualized through Grafana dashboards
 - monitored with synthetic checks
@@ -35,7 +37,6 @@ The purpose of this repository is to show that a service can be:
 - broken intentionally through controlled incident drills
 - recovered and documented through runbooks, evidence files, and postmortems
 - extended with centralized Kubernetes logs through Grafana Alloy and Loki
-- constrained with a Kubernetes NetworkPolicy for the application-to-PostgreSQL boundary
 
 The strongest target roles for this project are:
 
@@ -52,6 +53,7 @@ The strongest target roles for this project are:
 - PostgreSQL-backed persistence for users, sessions, and LFCS progress records.
 - Docker production-style image and Docker Compose operations stack.
 - GitHub Actions CI for build, smoke testing, Docker validation, PostgreSQL-backed verification, security scanning, and Helm validation.
+- GitHub Container Registry workflow for Docker image publishing.
 - Prometheus `/metrics` endpoint with request counters and latency histograms.
 - Grafana dashboards and SLO-oriented Prometheus alert rules.
 - Blackbox synthetic monitoring for endpoint-level availability checks.
@@ -77,6 +79,7 @@ The strongest target roles for this project are:
 | Password security | Argon2id |
 | Local Linux runtime | Ubuntu VM, systemd, Nginx |
 | Container runtime | Docker |
+| Container registry | GitHub Container Registry |
 | Local operations stack | Docker Compose |
 | CI / security evidence | GitHub Actions, Trivy |
 | Metrics | Prometheus, `prom-client` |
@@ -106,6 +109,7 @@ docs/ARCHITECTURE.md
 | Local Node runtime | Fast local application verification | Implemented |
 | Ubuntu + systemd + Nginx | Linux service-management and reverse-proxy evidence | Implemented |
 | Docker image | Repeatable application packaging | Implemented |
+| GHCR image publishing | Published container artifact workflow | Implemented |
 | Docker Compose | Local app + PostgreSQL + observability stack | Implemented |
 | AWS EC2 + Terraform | Baseline cloud deployment evidence | Implemented |
 | Kubernetes manifests on kind | Local Kubernetes operations evidence | Implemented |
@@ -141,18 +145,6 @@ docker compose exec -T \
   lfcs-dashboard npm run create-admin-user
 ```
 
-Expected successful result:
-
-```text
-Admin user created: admin@example.com
-```
-
-If the user already exists, the command exits successfully with:
-
-```text
-Admin user already exists.
-```
-
 Verify core endpoints on the default Compose host port:
 
 ```bash
@@ -174,6 +166,39 @@ curl -fsS http://127.0.0.1:3002/healthz
 curl -fsS http://127.0.0.1:3002/readyz
 curl -fsS http://127.0.0.1:3002/metrics | head
 ```
+
+## Published Container Image
+
+The GHCR workflow builds the Docker image on pull requests and publishes it on trusted repository events.
+
+Workflow file:
+
+```text
+.github/workflows/ghcr-publish.yml
+```
+
+Container image:
+
+```text
+ghcr.io/laaksotommierik/lfcs-practice-dashboard
+```
+
+Trigger behavior:
+
+| Trigger | Behavior |
+|---|---|
+| Pull request to `main` | Build only; no push |
+| Push to `main` | Build and push |
+| Push tag matching `v*` | Build and push versioned tags |
+| Manual `workflow_dispatch` | Build and push from the selected ref |
+
+Runbook:
+
+```text
+docs/runbooks/ghcr-image-publishing.md
+```
+
+Current limitation: the Helm chart still defaults to the local kind-oriented image values. A later stage should test and document Helm deployment using the GHCR image explicitly.
 
 ## Operational Endpoints
 
@@ -215,6 +240,7 @@ Health and readiness are intentionally separate:
 | Helm runtime validation | Implemented | `docs/evidence/phase-16a/stage-27b-helm-runtime-validation.md` |
 | Helm CI validation | Implemented | `.github/workflows/ci.yml` |
 | Kubernetes NetworkPolicy | Implemented | `charts/lfcs-dashboard/templates/postgres-ingress-policy.yaml` |
+| GHCR image publishing | Implemented | `.github/workflows/ghcr-publish.yml` |
 
 ## SLO and Alerting Model
 
@@ -272,16 +298,6 @@ Automated restore test:
 ```bash
 npm run test:postgres-restore
 ```
-
-The restore test proves:
-
-- marker data exists before backup
-- backup file is created
-- marker data is deleted
-- restore is executed
-- required PostgreSQL tables exist after restore
-- `/readyz` returns ready after restore
-- deleted marker data returns after restore
 
 Recovery documentation:
 
@@ -391,6 +407,7 @@ docs/evidence/phase-16a/stage-27b-helm-runtime-validation.md
 | `docs/evidence/` | Phase-by-phase verification evidence |
 | `infra/aws/README.md` | AWS EC2 / Terraform baseline documentation |
 | `charts/lfcs-dashboard/` | Helm chart for local Kubernetes release workflow |
+| `.github/workflows/ghcr-publish.yml` | GHCR image publishing workflow |
 
 ## Current Limitations
 
@@ -404,7 +421,7 @@ Current limitations:
 - no managed PostgreSQL such as RDS
 - no DNS/TLS public production URL
 - no cloud load balancer edge such as ALB
-- no image registry promotion workflow yet
+- Helm does not yet consume the GHCR image by default
 - no GitOps controller yet
 - no distributed tracing yet
 - no external notification integration such as Slack, PagerDuty, Opsgenie, or incident.io
@@ -414,7 +431,7 @@ Current limitations:
 
 Next high-value improvements:
 
-1. Add GHCR or ECR image registry workflow.
+1. Test and document Helm deployment using the GHCR image.
 2. Add GitOps / Argo CD.
 3. Add OpenTelemetry tracing with Tempo or Jaeger.
 4. Add DNS/TLS public deployment path.
@@ -425,7 +442,7 @@ Next high-value improvements:
 Good one-sentence summary:
 
 ```text
-I built an operations-focused DevOps/platform portfolio service around a React, Node, and PostgreSQL application, then operated it through Docker Compose, AWS EC2/Terraform, local Kubernetes, and Helm while adding metrics, dashboards, alerting, synthetic monitoring, centralized logs, backup/restore testing, incident drills, runbooks, Kubernetes NetworkPolicy, and evidence documentation.
+I built an operations-focused DevOps/platform portfolio service around a React, Node, and PostgreSQL application, then operated it through Docker Compose, AWS EC2/Terraform, local Kubernetes, and Helm while adding CI, GHCR image publishing, metrics, dashboards, alerting, synthetic monitoring, centralized logs, backup/restore testing, incident drills, runbooks, Kubernetes NetworkPolicy, and evidence documentation.
 ```
 
 Honest limitation statement:
